@@ -35,7 +35,8 @@ h1{font-size:clamp(34px,5.4vw,52px);font-weight:700}h2{font-size:clamp(26px,3.6v
 .hud{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;padding:10px 14px;margin-bottom:26px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-family:"Chakra Petch";font-weight:700;font-size:20px;background:none;border:0;padding:4px}
 .brand svg{width:34px;height:34px}
-.rank{display:flex;align-items:center;gap:10px}
+.rank{display:flex;align-items:center;gap:10px;background:none;border:0;padding:4px 10px 4px 4px;border-radius:12px;text-align:left;line-height:1.3}
+.rank:hover{background:rgb(255 255 255/.06)}
 .lvl{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),#f59e0b);color:#1a1200;font:700 18px "Chakra Petch"}
 .xpbar{width:120px;height:6px;border-radius:9px;background:rgb(255 255 255/.08);overflow:hidden;margin-top:4px}.xpbar i{display:block;height:100%;background:var(--gold)}
 .chip{display:flex;flex-direction:column;line-height:1.2;padding:0 6px}.chip b{font:700 20px "Chakra Petch"}.chip span{font-size:13px;color:var(--mute)}
@@ -162,6 +163,23 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .youtag{font:700 11px Inter;padding:2px 7px;border-radius:99px;background:var(--u0);color:#06101c;vertical-align:2px}
 .lb tr.gap td{text-align:center;color:var(--mute);padding:4px;letter-spacing:4px}
 @media(max-width:760px){.lb th.num:not(.cur),.lb td.num:not(.cur){display:none}.me b{max-width:90px}}
+/* XP map */
+.lvhero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:24px;margin:6px 0 24px;border-color:color-mix(in srgb,var(--c) 50%,transparent);box-shadow:0 0 60px -30px var(--c)}
+.badge{position:relative;width:96px;height:96px;filter:drop-shadow(0 0 14px var(--c))}.badge svg{width:100%;height:100%}
+.badge b{position:absolute;inset:0;display:grid;place-items:center;font:700 30px "Chakra Petch";color:var(--c)}
+.lvbar{height:10px;border-radius:9px;background:rgb(255 255 255/.08);overflow:hidden;margin:10px 0 6px}.lvbar i{display:block;height:100%;background:var(--c)}
+.ladwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:start}
+.ladder{list-style:none;margin:0;padding:0;position:relative}
+.ladder::before{content:"";position:absolute;left:31px;top:32px;bottom:32px;width:3px;background:linear-gradient(var(--gold),hsl(195 85% 60%));opacity:.35}
+.rung{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;align-items:center;padding:8px 16px 8px 0;margin-bottom:4px;border-radius:16px}
+.rung .hx{position:relative;width:64px;height:64px;border-radius:50%;background:var(--bg)}.rung .hx svg{width:100%;height:100%}
+.rung .hx span{position:absolute;inset:0;display:grid;place-items:center;font:700 18px "Chakra Petch";color:var(--c)}
+.rung b{font:600 19px "Chakra Petch"}
+.rung.lock{opacity:.42}.rung.lock .hx{filter:grayscale(1)}
+.rung.cur{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,transparent),transparent 80%)}.rung.cur .hx{filter:drop-shadow(0 0 12px var(--c))}
+.rung.done .tag{color:var(--c);font:700 20px "Chakra Petch"}
+.earn{padding:20px;position:sticky;top:16px}.earn ul{padding-left:18px;margin:12px 0}.earn li{margin-bottom:8px}.earn b{color:var(--gold)}
+@media(max-width:760px){.ladwrap{grid-template-columns:1fr}.earn{position:static}.lvhero{grid-template-columns:auto minmax(0,1fr)}.lvhero .chip{display:none}.badge{width:72px;height:72px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -204,7 +222,14 @@ if (!window.CHEM) document.getElementById('app').innerHTML = '<h1>Chem Midterm L
 else {
 const D = window.CHEM, Q = D.questions, app = document.getElementById('app');
 const KEY = 'chemReview.v2', MINI_PASS = 0.7, TEST_PASS = 0.8, FINAL_N = 100;
-const RANKS = ['Lab Novice', 'Bench Tech', 'Lab Assistant', 'Analyst', 'Research Chemist', 'Senior Chemist', 'Principal Investigator', 'Department Chair', 'Nobel Laureate'];
+// XP ranks, lowest to highest. Every 400 XP is a level; every 3 levels is a new rank.
+const RANKS = ['Chud', 'Lab Novice', 'Bench Tech', 'Lab Assistant', 'Analyst', 'Protonmaxxer', 'Research Chemist', 'Senior Chemist', 'Principal Investigator', 'Department Chair', 'Nobel Laureate', 'Mrs. Ross'];
+const LV_XP = 400, LV_PER_RANK = 3;
+const levelOf = xp => Math.floor(xp / LV_XP) + 1;
+const rankIdx = xp => Math.min(RANKS.length - 1, Math.floor((levelOf(xp) - 1) / LV_PER_RANK));
+const rankOf = xp => RANKS[rankIdx(xp)];
+const rankStart = i => i * LV_PER_RANK * LV_XP;
+const rankColor = i => i === RANKS.length - 1 ? 'var(--gold)' : `hsl(${195 - i * 18} 85% 60%)`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -360,8 +385,8 @@ const testOpen = c => chOpen(c) && (S.free || c.minis.every(m => S.mini[m.id]?.p
 const cleared = () => CH.filter(c => S.test[c.num]?.passed).length;
 const finalOpen = () => S.free || cleared() === CH.length;
 const chProg = c => (c.minis.filter(m => S.mini[m.id]?.passed).length + (S.test[c.num]?.passed ? 1 : 0)) / (c.minis.length + 1);
-const level = () => Math.floor(S.xp / 400) + 1;
-const rank = () => RANKS[Math.min(RANKS.length - 1, Math.floor((level() - 1) / 3))];
+const level = () => levelOf(S.xp);
+const rank = () => rankOf(S.xp);
 
 let sess = null, fresh = null, armed = null;
 
@@ -434,10 +459,10 @@ function tile(c, opts = {}) {
 }
 
 function hud() {
-  const xpIn = S.xp % 400;
+  const xpIn = S.xp % LV_XP;
   return `<header class="hud glass">
     <button class="brand" id="hm">${hexSvg('var(--u0)')}Midterm Lab</button>
-    <div class="rank"><div class="lvl" title="Level">${level()}</div><div><b>${rank()}</b><div class="xpbar"><i style="width:${xpIn / 4}%"></i></div><div class="small mute">${S.xp.toLocaleString()} XP</div></div></div>
+    <button class="rank" id="rk" title="XP levels and ranks"><div class="lvl" style="background:${rankColor(rankIdx(S.xp))}">${level()}</div><div><b>${rank()}</b><div class="xpbar"><i style="width:${xpIn / LV_XP * 100}%"></i></div><div class="small mute">${S.xp.toLocaleString()} XP</div></div></button>
     <div class="chip"><b>${Object.keys(S.seen).length}</b><span>of 1,000 right</span></div>
     <div class="chip"><b>${cleared()}/${CH.length}</b><span>chapters cleared</span></div>
     <div class="chip"><b>${S.bestStreak}</b><span>best streak</span></div>
@@ -453,6 +478,45 @@ function bindHud(redraw) {
   document.getElementById('snd').onclick = () => { S.sound = !S.sound; save(); redraw(); };
   document.getElementById('lb').onclick = () => board();
   document.getElementById('me').onclick = () => welcome('rename');
+  document.getElementById('rk').onclick = ladder;
+}
+
+// ---------- XP progression map ----------
+function ladder() {
+  sess = null; view = 'ladder';
+  const lv = levelOf(S.xp), ri = rankIdx(S.xp), last = RANKS.length - 1, top = ri === last, inLv = S.xp % LV_XP;
+  const rung = (name, i) => {
+    const a = rankStart(i), b = rankStart(i + 1), st = i < ri ? 'done' : i === ri ? 'cur' : 'lock';
+    const p = top && i === last ? 1 : (S.xp - a) / (b - a);
+    return `<li class="rung ${st}" style="--c:${rankColor(i)}"${st === 'cur' ? ' id="cur"' : ''}>
+      <div class="hx">${hexSvg('var(--c)')}<span>${i + 1}</span></div>
+      <div><b>${esc(name)}</b><div class="small mute">${i === last ? `Level ${i * LV_PER_RANK + 1} and up` : `Levels ${i * LV_PER_RANK + 1}–${i * LV_PER_RANK + LV_PER_RANK}`} · from ${a.toLocaleString()} XP</div>
+        ${st === 'cur' ? `<div class="lvbar"><i style="width:${p * 100}%"></i></div>` : ''}</div>
+      <div class="tag">${st === 'done' ? '✓' : st === 'cur' ? '<span class="youtag">YOU</span>' : ''}</div></li>`;
+  };
+  app.innerHTML = `${hud()}
+  <button class="back" id="bk">← Map</button>
+  <section class="lvhero glass" style="--c:${rankColor(ri)}">
+    <div class="badge">${hexSvg('var(--c)')}<b>${lv}</b></div>
+    <div><div class="mute small">Level ${lv} · rank ${ri + 1} of ${RANKS.length}</div><h2>${esc(RANKS[ri])}</h2>
+      <div class="lvbar"><i style="width:${inLv / LV_XP * 100}%"></i></div>
+      <p class="small mute" style="margin:0">${inLv} / ${LV_XP} XP to Level ${lv + 1} · ${top ? 'Top rank reached.' : `${(rankStart(ri + 1) - S.xp).toLocaleString()} XP to ${esc(RANKS[ri + 1])}`}</p></div>
+    <div class="chip"><b>${S.xp.toLocaleString()}</b><span>total XP</span></div>
+  </section>
+  <div class="ladwrap">
+    <ol class="ladder" aria-label="Ranks, highest first">${RANKS.map(rung).reverse().join('')}</ol>
+    <aside class="glass earn"><h3>How to earn XP</h3><ul>
+      <li>Right answer in a mini-quiz or mistake review: <b>10 XP</b>, plus 2 for each answer in your streak (up to <b>20</b>)</li>
+      <li>Right answer on a chapter test or the final: <b>10 XP</b></li>
+      <li>Clear a mini-quiz the first time: <b>+25</b></li>
+      <li>Pass a chapter test: <b>+150</b> the first time, <b>+30</b> on retakes</li>
+      <li>Finish the final exam: <b>+100</b>, or <b>+250</b> at 80% and <b>+400</b> at 90%</li>
+      <li>Free play and replays count too.</li></ul>
+      <p class="small mute">Every ${LV_XP} XP is a level, and every ${LV_PER_RANK} levels is a new rank.</p></aside>
+  </div>`;
+  bindHud(ladder);
+  document.getElementById('bk').onclick = home;
+  const cur = document.getElementById('cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({block: 'center'});
 }
 
 // ---------- account screen ----------
@@ -523,8 +587,6 @@ const STATS = [
 ];
 const COLS = ['xp', 'correct', 'attempted', 'accuracy', 'best_streak', 'chapters', 'final_best'];
 const SHORT = {xp: 'XP', correct: 'Correct', attempted: 'Attempted', accuracy: 'Accuracy', mastered: 'Mastered', best_streak: 'Streak', chapters: 'Chapters', final_best: 'Final'};
-const levelOf = xp => Math.floor(xp / 400) + 1;
-const rankOf = xp => RANKS[Math.min(RANKS.length - 1, Math.floor((levelOf(xp) - 1) / 3))];
 let boardStat = 'xp';
 
 async function board(stat = boardStat) {
